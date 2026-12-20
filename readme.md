@@ -160,7 +160,7 @@ docker compose logs -f fastlinkpro     # 复制日志里带令牌的地址到浏
 | Windows 常规包 | `Fastlinkpro-win-x64-v<版本>.zip` | 见 Releases |
 | Windows 单文件 SEA | `Fastlinkpro-sea-win-x64-v<版本>.zip` | 见 Releases |
 | Docker 镜像 | `Fastlinkpro-docker-<版本>.tar` | 见 Releases |
-| macOS（arm64 + x64） | `Fastlinkpro-mac-{arm64,x64}-v<版本>.zip` | **本仓库暂未上传 Mac 版 Release**；可按「快速开始」用源码运行，或从 Gitee 仓库获取 |
+| macOS（arm64 + x64） | `Fastlinkpro-mac-{arm64,x64}-v<版本>.zip` | 见 Releases（arm64 与 x64 两个包均已上传） |
 
 - **单文件 SEA**：一个 `Fastlinkpro.exe`（运行环境 + 程序都在里面），是**收拢不是加密**；注入会破坏 node.exe 的 Authenticode 签名，首次运行安全软件可能拦截，属预期。
 - 三形共用同一份源码和同一个版本号（来源 `gui/package.json`）。打包前经 `tools/stage-release.mjs` 加固：剥注释、钉域名、密封写入规格。
