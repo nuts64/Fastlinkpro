@@ -4,7 +4,7 @@
 
 **123 / 115 / 光鸭 三云盘统一面板** · 秒传 · 转存 · 离线下载
 
-`v1.9.25` · Windows / macOS / Docker（amd64 + arm64） · 零 npm 依赖，只用 Node 内置模块
+`v2.0.1` · Rust 内核（Windows / macOS / Android / Docker） · 四端共用同一份 `fastlink-core`
 
 </div>
 
@@ -43,9 +43,19 @@
 | **云端目录** | 在网盘里翻路径，选中回填到表单 | ✅ | ✅ | ✅ |
 | **任务与队列** | 四类任务统一排队、启停、重试、断点续跑 | ✅ | ✅ | ✅ |
 
-配套还有 **登录与授权**（顶栏浮层：登录 / 邀请码）、**全局设置**（顶栏浮层：工作路径 / TG 机器人 / 会员购买，会员购买入口所有板块均可打开）、**设置**（并发、限速、日限额等）、**概览** 与 **运行日志**。
+配套还有 **登录与授权**（顶栏浮层：登录 / 邀请码）、**全局设置**（顶栏浮层：工作路径 / TG 机器人 / 会员购买，会员购买入口所有板块均可打开）、**设置**（并发、限速、日限额、配额用量）、**概览** 与 **运行日志**。
 
 所有任务共用一条队列，**一次只跑一条**；跑完可继续下一条（自动运行开关默认关，重启后也是关的）。真实写入不可撤销，第一次请把量收窄。
+
+**v2.0.1 新特性**：
+
+- **Rust 共享内核**：Windows Tauri 桌面版、macOS 原生版、Android 版与 Docker 无头版共用同一份 `fastlink-core`，业务逻辑与界面一致。
+- **任务切换分组折叠**：侧栏任务列表按「进行中 / 历史任务」分组，历史任务可折叠展开，不用再在一长串下拉里翻找。
+- **配额用量展示**：显示各板块配额使用情况；超额任务自动暂停，恢复后自动续跑。
+- **新建任务内嵌云盘选择器**：在新建任务页直接展开选择云端目标目录，不跳页。
+- **大文件链接流式解析**：读清单时先估算总数与大小，读完得到精确计数，分批执行并显示进度。
+- **115 增强**：离线任务详情匹配修复、带 `h=`（AICH）参数的 ed2k 链接完整识别、扫码登录可选 TgToDrive 对齐客户端。
+- **邀请码与会员**：邀请码复制按钮与自动换行、会员购买三二维码（123 / 光鸭邀请 / 闲鱼店铺邀请码）防闪烁。
 
 ## 三云盘板块
 
@@ -59,22 +69,19 @@
 
 ## 快速开始
 
-**源码运行**（需要 Node 22.5+，用到内置 `node:sqlite`）：
+**直接下载发布包**（推荐）：到 Releases 下载对应平台的 `Fastlinkpro-*` 包：
+
+- **Windows**：`FastlinkPro-windows-v2.0.1.exe`（Tauri 桌面安装包，内置 Rust 内核与 WebView2 界面，无本地 HTTP 端口）。也可用旧版 Node 单文件 `Fastlinkpro-sea-win-x64-v1.9.29.zip`。
+- **macOS**：`Fastlinkpro-mac-arm64-v2.0.1.zip`（Apple Silicon）或 `Fastlinkpro-mac-x64-v2.0.1.zip`（Intel）。解压后把 `Fastlinkpro.app` 拖到「应用程序」双击即可，内置 Rust 内核与原生 WKWebView 窗口，不需要装 Node 或 Rust；首次打开若提示「无法验证开发者」，右键点 .app 选「打开」。
+- **Android**：`clients/android` 下的 Compose 客户端（与 Rust 内核通过 JNI 通信）。
+- **Docker**：见下方 [Docker 部署](#docker-部署)。
+
+**源码运行**（开发者，需要 Rust stable / cargo）：
 
 ```bash
-node gui/app.mjs                 # 正常启动并开窗口
-node gui/app.mjs --no-browser    # 只起服务，自己开浏览器
-node gui/app.mjs --port 8770     # 固定端口
-```
-
-**直接用发布包**（推荐）：下载对应平台的 `Fastlinkpro-*` 包，解压后双击启动器——Windows 双击 `Start-Panel.cmd`，单文件版双击 `Start-Panel-Sea.cmd`。发布包自带运行环境，这台机器**不需要装任何东西**。
-
-**Docker**：
-
-```bash
-cd docker
-docker compose up -d --build
-docker compose logs -f fastlinkpro     # 复制日志里带令牌的地址到浏览器
+cd rust-core
+FASTLINK_WORKSPACE=./data cargo run --release --bin fastlink-headless
+# 启动后查看 data/panel.json 里的端口与令牌，浏览器打开 http://127.0.0.1:<port>/?t=<token>
 ```
 
 启动后第一次使用，建议顺序：①「登录与授权」里登录网盘 → ②「任务与队列」里新建任务（选类型、挑地址、创建并排队）→ ③ 先 **重新扫描 / 确认源**（只读，不发云端请求）→ ④ 用目录树切一小段建小任务试跑、去网盘核对 → ⑤ 放开量。
@@ -83,8 +90,8 @@ docker compose logs -f fastlinkpro     # 复制日志里带令牌的地址到浏
 
 ### 秒传导入（清单 → 网盘）
 
-- 建任务时读清单文件头（大小、条数、编码），坏记录 / 超大文件 / 缺哈希会在 **重新扫描** 时数出来。
-- 云端目标目录用 **☁ 从云盘选择** 挑；**换目标目录就是换一本账**，不会串档。
+- 建任务时读清单文件头（大小、条数、编码），坏记录 / 超大文件 / 缺哈希会在 **重新扫描** 时数出来；大清单按流式分批读取与执行。
+- 云端目标目录用 **☁ 从云盘选择** 或新建任务页的**内嵌云盘选择器**挑；**换目标目录就是换一本账**，不会串档。
 - 进度分「本轮已秒传」与「累计已秒传」；每趟结束留一份传输详情账单，重启不丢。
 - 失败可按原因分组、导出 CSV；**重试**只重发没成的，已传过的不重复。
 - 清单格式兼容常见同义写法（记录数组 `files`/`records`/`list`/`data`，哈希 `etag`/`md5` 等），别家的清单一般也读得动；读不动会点名说清楚。
@@ -107,20 +114,21 @@ docker compose logs -f fastlinkpro     # 复制日志里带令牌的地址到浏
 ### 离线下载（直链 / 磁力 → 网盘）
 
 - 链接交给云端「链接任务」下载，本机不落一个字节，**真的消耗云端配额且不可撤销**。
-- 一行一条粘链接或选 txt/csv 文件，必须挑 **云端落点目录**；ed2k 和网盘分享页云端不收。
+- 一行一条粘链接或选 txt/csv 文件，必须挑 **云端落点目录**；完整支持带 `h=`（AICH）参数的 ed2k 链接。
 - 云端判失败自动重试（默认 5 次，间隔 ≥10 秒，可在设置 → 专业模式调整）；已交过的链接不会重复交。
 - 下完的那一层可直接交给 **秒传导出** 变成一份同款 JSON 清单，形成闭环。
 
 ### 任务与队列
 
 - 四类任务共用一条队列，严格顺序执行；**立即执行** 插到队首，**↑/↓** 调顺序，**出队** 只取消排队、不动登记和台账。
-- 移除任务默认保留台账；勾「连台账一起彻底删除」需照抄界面上的任务名才放行。
+- 侧栏任务切换列表按进行中 / 历史分组折叠，历史任务可展开查看；移除任务默认保留台账，勾「连台账一起彻底删除」需照抄界面上的任务名才放行。
 - 顶部 **自动运行** 开关决定跑完一条是否自动领下一条，默认关。
 
 ### 其它设置
 
 - **大文件过滤**：新建任务时可勾「跳过大的文件」，默认阈值 9.5 GB（严格大于才算），只对本条任务生效；被过滤的记录在台账里仍是「未决」，换一条不勾的任务即可补传。
 - **秒传导入日限额**：默认 200000 条/日，可改、填 0 关闭；撞到上限停在批次边界并标「超限等待中」，25 小时后自动续跑；导出与转存不受此限。
+- **配额用量**：展示各板块配额使用情况；超额时任务自动暂停，恢复后自动续跑。
 - **日志**：底部常驻运行日志，按任务分开存；Telegram 机器人在顶栏「全局设置」，邀请码在顶栏「登录与授权」。
 
 ## 登录与使用资格
@@ -130,16 +138,16 @@ docker compose logs -f fastlinkpro     # 复制日志里带令牌的地址到浏
 **登录**（顶栏「登录与授权」浮层，选对应云盘页签）：
 
 - **123 云盘**四种方式选一种：① **登录窗口**（默认）——弹官方登录窗口，登一次面板自己取回登录态，不用导出粘贴 JSON；② **账号密码登录**——不开窗口，适合无图形界面机器，密码只写本机凭证文件；③ **扫码登录**——面板自己画二维码，手机 App 扫一下确认，不输密码（约两分钟作废）；④ **手动导入**——贴已登录机器上的 `cred.json`。
-- **115 云盘**：扫码登录或 Cookie 导入。
+- **115 云盘**：扫码登录（可选 TgToDrive 对齐客户端）或 Cookie 导入；长期会员登录后自动识别会员资格。
 - **光鸭云盘**：短信登录或扫码登录。
 
 凭证被云端拒绝时点 **登出并重新登录**（会连登录窗口的旧登录态一起清掉）。
 
-**使用资格**（三云盘统一口径）：任一板块的账号达标即**免费使用全部功能**并可发放邀请码——123 永久 VIP（长期 VIP）、115 至尊会员或容量 >5PB、光鸭容量 ≥5PB。其他会员靠**邀请码授权**，范围只到那一块网盘。邀请码发放 / 验证都在顶栏「登录与授权」浮层里（123 / 115 / 光鸭页签 + 生成 / 验证邀请码）。资格不成立时只读照常、真实写入挡住。
+**使用资格**（三云盘统一口径）：任一板块的账号达标即**免费使用全部功能**并可发放邀请码——123 永久 VIP（长期 VIP）、115 至尊会员或容量 >5PB、光鸭容量 ≥5PB。其他会员靠**邀请码授权**，范围只到那一块网盘。邀请码发放 / 验证都在顶栏「登录与授权」浮层里（123 / 115 / 光鸭页签 + 生成 / 验证邀请码），长串自动换行并支持一键复制。资格不成立时只读照常、真实写入挡住。
 
 凭证只写在本机工作区，**界面上不出现令牌原文**；公共电脑用完请点 **登出** 或直接删工作区。
 
-顶栏「全局设置」浮层收 **工作路径**（工作区 / 凭证 / 清单目录、日志保留天数）、**TG 机器人**、**会员购买**（123 会员二维码，所有板块均可打开）。
+顶栏「全局设置」浮层收 **工作路径**（工作区 / 凭证 / 清单目录、日志保留天数）、**TG 机器人**、**会员购买**（123 会员二维码、光鸭邀请注册二维码、闲鱼店铺邀请码二维码，所有板块均可打开）。
 
 ## Telegram 机器人
 
@@ -147,51 +155,50 @@ docker compose logs -f fastlinkpro     # 复制日志里带令牌的地址到浏
 
 **打通一次**：填 bot 令牌 → 生成配对码（十分钟有效、一次即废）→ 手机把 `/start <六位码>` 发给机器人 → 卡上显示已绑定。换令牌会使旧配对作废。
 
-常用命令：`/status`、`/check`（验账号连通性）、`/queue`、`/task <编号>`、`/log [N]`、`/pause` / `/stop`、`/resume`、`/files`（列清单，`/files <编号>` 看详情卡带目录树 / 改名 / 删除）、`/send <编号>`、`/dirs`（定落点）、`/notify on|off`、`/help`。控制类命令需在设置页授权。
+常用命令：`/status`、`/check`（验账号连通性）、`/queue`、`/task <编号>`、`/log [N]`、`/pause` / `/stop`、`/resume`、`/files`（列清单，`/files <编号>` 看详情卡带目录树 / 改名 / 删除）、`/send <编号>`、`/dirs`（定落点）、`/notify on|off`、`/panel`（查看/切换 123 / 115 / 光鸭板块）、`/help`。控制类命令需在设置页授权。
 
-**自动建任务**（默认关）：开启且落点填齐后，收到秒传 JSON 自动排导入任务；收到分享链接发按钮卡二选一（存网盘 / 转清单）；收到直链 / 磁力排离线下载任务；机器人不替你决定「现在就往云上写」。ed2k 和网盘分享页不会塞进离线任务。机器人要能连上 Telegram 服务器，连不通可填 http 代理。
+**自动建任务**（默认关）：开启且落点填齐后，收到 123 / 115 / 光鸭 分享链接会自动识别并转存到对应网盘的预设目录；同一条消息多条链接自动建立批量转存任务；收到秒传 JSON 自动排导入任务；收到直链 / 磁力排离线下载任务。机器人要能连上 Telegram 服务器，连不通可填 http 代理；长时间连不上会降频重试，恢复后自动继续。
 
 ## 发布形态
 
 一个版本一个 Release（tag `v<版本>`，标题 `秒传Pro v<版本>`），各平台产物归在同一版本下，按平台分组列出。所有产物名统一 `Fastlinkpro-*`（不带 `123` 前缀）。
 
-| 形态 | 产物 | 本仓库发布情况 |
+| 形态 | 产物 | 说明 |
 | --- | --- | --- |
-| Windows 常规包 | `Fastlinkpro-win-x64-v<版本>.zip` | 见 Releases |
-| Windows 单文件 SEA | `Fastlinkpro-sea-win-x64-v<版本>.zip` | 见 Releases |
-| Docker 镜像 | `Fastlinkpro-docker-<版本>.tar` | 见 Releases |
-| macOS（arm64 + x64） | `Fastlinkpro-mac-{arm64,x64}-v<版本>.zip` | 见 Releases（arm64 与 x64 两个包均已上传） |
+| Windows（Rust / Tauri） | `FastlinkPro-windows-v<版本>.exe` | Tauri 2 桌面安装包，内置 `fastlink-core` WebView2，无本地 HTTP 端口 |
+| macOS（Rust 内核） | `Fastlinkpro-mac-{arm64,x64}-v<版本>.zip` | `Fastlinkpro.app` + 内置 Rust 内核 + 原生 WKWebView 窗口，无需 Node / Rust |
+| Android | `clients/android` 构建 APK | Compose 客户端，JNI 调用共享 `fastlink-core` |
+| Docker（Rust 内核） | `nuts64/fastlinkpro:<版本>` | 无头服务，编译期嵌入与 Windows 版一致的 `web_assets` |
 
-- **单文件 SEA**：一个 `Fastlinkpro.exe`（运行环境 + 程序都在里面），是**收拢不是加密**；注入会破坏 node.exe 的 Authenticode 签名，首次运行安全软件可能拦截，属预期。
-- 三形共用同一份源码和同一个版本号（来源 `gui/package.json`）。打包前经 `tools/stage-release.mjs` 加固：剥注释、钉域名、密封写入规格。
+- Windows / macOS / Android / Docker **四端共用同一份 `fastlink-core` 内核与前端界面**，业务逻辑一致。
+- 旧版 Node 引擎（v1.9.x）的 Windows 常规 / SEA、macOS 包与升级说明仍在仓库历史中，可按需回退。
 - 同步到 GitHub Releases：`node tools/publish-github-release.mjs`（令牌从 `GITHUB_TOKEN` / `GH_TOKEN` 读取）。
 
 ## Docker 部署
 
-容器版就是**无头模式**：面板在容器里跑，窗口用宿主机浏览器打开；功能、台账格式、断点语义与 Windows 版完全一致（同一份 `gui/` 源码）。
+容器版运行 Rust 内核无头服务（`fastlink-headless`），前端资源在编译期嵌入，**与 Windows 版完全一致**；监听 `8770` 端口，数据目录 `/data`，清单目录 `/mnt/manifests`。
 
 ```bash
-cd docker
-docker compose up -d --build
-docker compose logs -f fastlinkpro   # 复制日志里带令牌的地址到浏览器
+docker compose -f docker/docker-compose.hub.yml up -d
+# 或本地构建：docker compose up -d --build
+# 查看日志获取带令牌的访问地址：docker compose logs -f
 ```
 
 要点：
 
-- **两条卷都要挂**：`fastlink-data:/data`（台账、凭证、配置、日志）和 `fastlink-manifests:/mnt/manifests`（清单）。只挂 `/data` 会把清单落在容器可写层，换镜像就没了。只读的 `/mnt/input` 放待导入清单。
-- **访问门**：容器这一形默认带用户名 + 密码。首次运行 `docker logs` 里给一次性设置口令，打开首页按提示设用户名 / 密码；忘记口令 `docker exec <容器> rm -f /data/admin.json` 后重启。
+- **两条卷都要挂**：`/data`（台账、凭证、配置、日志、panel.json）和 `/mnt/manifests`（清单）。只挂 `/data` 会把清单落在容器可写层，换镜像就没了；只读 `/mnt/input` 放待导入清单。
+- **访问门**：`panel.json` 含一次性令牌，健康检查与页面访问都用它；首次打开浏览器访问 `http://127.0.0.1:8770/?t=<token>`。
 - **端口只绑回环**：compose 默认 `127.0.0.1:8770:8770`；面板起的是 HTTP，跨机器用请架带 TLS 的反向代理或 SSH 隧道，别直接开到 `0.0.0.0`。
-- **命名**：镜像 `fastlinkpro:<版本>`（Docker 镜像名必须小写），容器 `Fastlinkpro-<版本>`；版本号取自 `gui/package.json`。
-- 镜像无 `npm install`（只用 Node 内置模块），以非 root 用户运行，`HEALTHCHECK` 用卷内令牌探活；amd64 / arm64 双架构。
+- **命名**：镜像 `nuts64/fastlinkpro:<版本>`；多架构 `linux/amd64` / `linux/arm64`，以非 root 用户运行，`HEALTHCHECK` 用卷内令牌探活。
 - 停止用 `docker compose stop`（SIGTERM 在批次边界安全收敛）；换机器 / 升级只带 `/data` 卷走，`down -v` 才会删卷。
 
 ## 数据、配置与安全
 
-**工作区默认位置**：Windows 发布包落在程序目录下的 `<程序>\workspace`（凭证单独放 `<程序>\credentials`，清单目录默认跟着工作区），macOS 在 `~/Library/Application Support/123pan-fastlink-gui`，容器在 `/data`，源码版在 `%LOCALAPPDATA%/123pan-fastlink-gui`（Linux 为 `~/.local/share/123pan-fastlink-gui`）。可在顶栏「全局设置 → 工作路径」里改。
+**工作区默认位置**：Windows 发布包在程序工作目录；macOS Rust 版在 `~/Library/Application Support/Fastlinkpro`（旧 Node 版在 `~/Library/Application Support/123pan-fastlink-gui`，两者互不覆盖）；Docker 在 `/data`；源码版可用 `FASTLINK_WORKSPACE` 指定。
 
-工作区里的关键文件：`panel.json`（端口 / 令牌 / PID）、`cred.json`（登录凭证）、`account.json`（账号印记）、`registry.json`（任务登记 / 队列 / 日限额）、`tasks/<id>/state.db`（台账 / 断点）、`exports/`、`extracts/`、`logs/`。**`cred.json`、`account.json`、`panel.json`、`invite.json`、`telegram.json` 含敏感内容，别分享、别提交。**
+工作区里的关键文件：`panel.json`（端口 / 令牌 / 版本）、凭证与账号信息、任务台账与断点、`logs/`。**`panel.json` 与凭证文件含敏感内容，别分享、别提交。**
 
-配置三层：`gui/config/default.json`（随包默认）→ `gui/config/config.user.json`（界面改的）→ `FASTLINK_*` 环境变量（最高优先级，如 `FASTLINK_PORT`、`FASTLINK_WORKSPACE`、`FASTLINK_CONCURRENCY`）。
+配置方式：桌面版在界面里改并持久化到工作区；无头版支持环境变量 `FASTLINK_HOST`、`FASTLINK_PORT`、`FASTLINK_TOKEN`、`FASTLINK_WORKSPACE`（最高优先级）。
 
 **安全边界**：
 
@@ -204,18 +211,15 @@ docker compose logs -f fastlinkpro   # 复制日志里带令牌的地址到浏�
 
 | 现象 | 怎么办 |
 | --- | --- |
-| 启动失败 / 只弹 `Panel exited with code 1` | 先确认 zip 已**全部解出**（不要直接在压缩包里双击）；看启动器旁 `logs/panel-console.log` 与工作区 `logs/panel.log`；仍不明确用 `--show-console` 起一次看屏幕报错 |
+| 启动失败 / 只弹错误窗 | 先确认 zip 已**全部解出**（不要直接在压缩包里双击）；macOS 未签名版右键点 .app 选「打开」；Windows 检查 WebView2 运行时 |
 | 一直 4 条/秒上不去 | 云端风控 / 限流在压速，面板会原地等再重发同一批；别提高并发 |
-| `database is locked` | 两个面板在同抢一个工作区，关掉多余的 |
-| HTTP 404 | 接口换过域名，面板默认走新域；旧凭证重新点一次「打开登录窗口」即可 |
 | 界面「已完成」但网盘里没文件 | 看任务详情 / 顶部横幅写的是**哪一本账、哪个目标目录**；只出计划或目标不同都会这样 |
 | 同一清单换目标目录后一条没传 | 真实账按目标目录分本，换目录是换一本空账，会退回待开始重新真发 |
 | 状态「超限等待中」 | 撞到日限额，等 25 小时自动续跑，或把上限调大 / 填 0 关闭 |
 | 导出清单导入报 JSON 解析错 | 多半没封箱（缺右括号），回导出页点 **就地封箱** |
 | 转存「没确认」到底存没存 | 去目标目录那一层看：在就别管，确实不在再重发 |
-| 页面新、按钮 404 | 开着旧面板刷新出了「新界面 + 旧后端」；重启启动器，按弹窗里的命令结束旧进程 |
-| 容器 `unhealthy` | `docker compose logs` 看 `[ERROR]`；多半 `/data` 卷被别的容器占着或盘不可写 |
+| 容器 `unhealthy` | `docker compose logs` 看报错；多半 `/data` 卷被别的容器占着或盘不可写 |
 | 容器里选不到清单 | 导入页直接填 `/mnt/input/文件名.json` |
-| 换机器 / 搬家 | 整个工作区拷走即可（默认就在程序目录）；容器带 `/data` 卷走，`down -v` 会删卷 |
+| 换机器 / 搬家 | 整个工作区拷走即可；容器带 `/data` 卷走，`down -v` 会删卷 |
 
 更细的逐版本改动见仓库 `升级说明.md`，完整随包手册见 [`使用手册.md`](使用手册.md)。
