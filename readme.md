@@ -14,7 +14,7 @@
 
 它是**工具，不是资源站**：账号、清单、链接都由使用者自己准备；面板不提供任何网盘账号或资源。
 
-> 完整用法见 [`使用手册.md`](使用手册.md)。逐版本改动见仓库 `升级说明.md`。
+> 完整用法见 [`使用手册.md`](使用手册.md)。
 
 ## 目录
 
@@ -62,7 +62,7 @@
 顶部三枚按钮切换板块，配色随板块联动（123 浅蓝、115 蓝、光鸭橙），刷新后记住上次选择。三个板块的**队列、凭证、工作区各自独立**，互不覆盖。
 
 - **123 云盘**：完整九项功能，零回归。
-- **115 云盘**：扫码 / Cookie 登录、分享转存、115 自带离线下载、P2P 秒传发送 / 接收；**不提供秒传导入、导出**（v1.9.15 起移除入口）。
+- **115 云盘**：扫码 / Cookie 登录、分享转存、115 自带离线下载、P2P 秒传发送 / 接收；**不提供秒传导入、导出**。
 - **光鸭云盘**：短信 / 扫码登录、云端目录、秒传导入与导出（GCID 秒传，不支持时自动降级为真实上传）、分享转存、云添加（http / 磁力 / ed2k / torrent）、离线下载、签名直链。
 
 某板块缺对应能力时显示「该功能在当前云盘暂不可用」的说明卡并给出替代做法，不会出现空白页或 404。
@@ -71,18 +71,10 @@
 
 **直接下载发布包**（推荐）：到 Releases 下载对应平台的 `Fastlinkpro-*` 包：
 
-- **Windows**：`FastlinkPro-windows-v2.0.1.exe`（Tauri 桌面安装包，内置 Rust 内核与 WebView2 界面，无本地 HTTP 端口）。也可用旧版 Node 单文件 `Fastlinkpro-sea-win-x64-v1.9.29.zip`。
+- **Windows**：`FastlinkPro-windows-v2.0.1.exe`（Tauri 桌面安装包，内置 Rust 内核与 WebView2 界面，无本地 HTTP 端口）。
 - **macOS**：`Fastlinkpro-mac-arm64-v2.0.1.zip`（Apple Silicon）或 `Fastlinkpro-mac-x64-v2.0.1.zip`（Intel）。解压后把 `Fastlinkpro.app` 拖到「应用程序」双击即可，内置 Rust 内核与原生 WKWebView 窗口，不需要装 Node 或 Rust；首次打开若提示「无法验证开发者」，右键点 .app 选「打开」。
-- **Android**：`clients/android` 下的 Compose 客户端（与 Rust 内核通过 JNI 通信）。
+- **Android**：安装 `clients/android` 构建的 APK（与 Rust 内核通过 JNI 通信）。
 - **Docker**：见下方 [Docker 部署](#docker-部署)。
-
-**源码运行**（开发者，需要 Rust stable / cargo）：
-
-```bash
-cd rust-core
-FASTLINK_WORKSPACE=./data cargo run --release --bin fastlink-headless
-# 启动后查看 data/panel.json 里的端口与令牌，浏览器打开 http://127.0.0.1:<port>/?t=<token>
-```
 
 启动后第一次使用，建议顺序：①「登录与授权」里登录网盘 → ②「任务与队列」里新建任务（选类型、挑地址、创建并排队）→ ③ 先 **重新扫描 / 确认源**（只读，不发云端请求）→ ④ 用目录树切一小段建小任务试跑、去网盘核对 → ⑤ 放开量。
 
@@ -171,8 +163,6 @@ FASTLINK_WORKSPACE=./data cargo run --release --bin fastlink-headless
 | Docker（Rust 内核） | `nuts64/fastlinkpro:<版本>` | 无头服务，编译期嵌入与 Windows 版一致的 `web_assets` |
 
 - Windows / macOS / Android / Docker **四端共用同一份 `fastlink-core` 内核与前端界面**，业务逻辑一致。
-- 旧版 Node 引擎（v1.9.x）的 Windows 常规 / SEA、macOS 包与升级说明仍在仓库历史中，可按需回退。
-- 同步到 GitHub Releases：`node tools/publish-github-release.mjs`（令牌从 `GITHUB_TOKEN` / `GH_TOKEN` 读取）。
 
 ## Docker 部署
 
@@ -194,11 +184,11 @@ docker compose -f docker/docker-compose.hub.yml up -d
 
 ## 数据、配置与安全
 
-**工作区默认位置**：Windows 发布包在程序工作目录；macOS Rust 版在 `~/Library/Application Support/Fastlinkpro`（旧 Node 版在 `~/Library/Application Support/123pan-fastlink-gui`，两者互不覆盖）；Docker 在 `/data`；源码版可用 `FASTLINK_WORKSPACE` 指定。
+**工作区默认位置**：Windows 发布包在程序工作目录；macOS 在 `~/Library/Application Support/Fastlinkpro`；Docker 在 `/data`。
 
 工作区里的关键文件：`panel.json`（端口 / 令牌 / 版本）、凭证与账号信息、任务台账与断点、`logs/`。**`panel.json` 与凭证文件含敏感内容，别分享、别提交。**
 
-配置方式：桌面版在界面里改并持久化到工作区；无头版支持环境变量 `FASTLINK_HOST`、`FASTLINK_PORT`、`FASTLINK_TOKEN`、`FASTLINK_WORKSPACE`（最高优先级）。
+配置方式：桌面版在界面里改并持久化到工作区；容器版通过挂载的 `/data` 卷保存配置。
 
 **安全边界**：
 
@@ -222,4 +212,4 @@ docker compose -f docker/docker-compose.hub.yml up -d
 | 容器里选不到清单 | 导入页直接填 `/mnt/input/文件名.json` |
 | 换机器 / 搬家 | 整个工作区拷走即可；容器带 `/data` 卷走，`down -v` 会删卷 |
 
-更细的逐版本改动见仓库 `升级说明.md`，完整随包手册见 [`使用手册.md`](使用手册.md)。
+完整随包手册见 [`使用手册.md`](使用手册.md)。
