@@ -15,7 +15,7 @@ name: fastlink-pro
 
 services:
   panel:
-    image: nuts64/123pan-fastlink-pro:latest
+    image: nuts64/fastlinkpro:latest
     # 每次 up 都先向 Hub 核对一次 latest；Hub 抽风/离线时这一次启动会失败（宁可失败，也别悄悄跑着旧的一份）。
     pull_policy: always
     # 别加 platform: —— 这一枚是双架构，钉死就等于把挑架构的权利从 Docker 手里抢走。
