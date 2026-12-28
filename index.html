@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>秒传Pro — 三云盘统一工作台 · 秒传 / 转存 / 离线下载</title>
+  <meta name="description" content="秒传Pro 是面向 123 云盘、115 云盘与光鸭云盘的本地工作台。集中管理秒传导入、秒传导出、链接转存、离线下载与任务队列，支持 Windows、Android、macOS 与 Docker。">
+  <meta name="theme-color" content="#070b14">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="秒传Pro — 一个面板，管理三块云盘">
+  <meta property="og:description" content="秒传导入 · 秒传导出 · 链接转存 · 离线下载。本地优先的 Rust 内核云盘工作台，支持 Windows、Android、macOS 与 Docker。">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 内联图标库，无外部依赖 -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true">
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m8 8 4-4 4 4"/><path d="M4 20h16"/></symbol>
+    <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 4v12"/><path d="m8 12 4 4 4-4"/><path d="M4 20h16"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-cloud-down" viewBox="0 0 24 24"><path d="M12 13v8"/><path d="m8 17 4 4 4-4"/><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 17 6-6-6-6"/><path d="M12 19h8"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4"/><path d="m21 2-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><path d="M8 16h.01"/><path d="M16 16h.01"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9"/><path d="M4 16h16l1.3 2.6a.5.5 0 0 1-.45.7H3.15a.5.5 0 0 1-.45-.7Z"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2Z"/><path d="M19 16v4"/><path d="M17 18h4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4 13 8-13 8Z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14"/><path d="M16 5v14"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></symbol>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="秒传Pro 首页">
+        <img src="assets/icon.png" alt="" width="36" height="36">
+        <span class="brand-name">秒传Pro</span>
+        <span class="brand-version">v2.0.1</span>
+      </a>
+      <nav class="nav" id="primary-nav" aria-label="主导航">
+        <a href="#features">功能特性</a>
+        <a href="#panels">三云盘</a>
+        <a href="#workflow">使用流程</a>
+        <a href="#download">下载</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-sm btn-ghost" href="https://github.com/nuts64/Fastlinkpro/releases/tag/v2.0.1" target="_blank" rel="noopener">GitHub Release</a>
+        <a class="btn btn-sm btn-primary" href="#download">立即下载</a>
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="primary-nav">
+          <svg class="icon icon-menu"><use href="#i-menu"/></svg>
+          <svg class="icon icon-close"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="hero-glow hero-glow-a"></div>
+      <div class="hero-glow hero-glow-b"></div>
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <div class="eyebrow"><span class="eyebrow-dot"></span>v2.0.1 正式发布 · 三云盘统一工作台</div>
+          <h1>一个面板，<br>管理<span class="text-gradient">三块云盘</span></h1>
+          <p class="hero-lead">秒传Pro 把 123 云盘、115 云盘与光鸭云盘的秒传导入、秒传导出、链接转存、离线下载和任务队列，收进同一个干净、本地优先的桌面工作台。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="#download">
+              <svg class="icon"><use href="#i-download"/></svg>
+              免费下载 v2.0.1
+            </a>
+            <a class="btn btn-outline btn-lg" href="#features">
+              探索功能
+              <svg class="icon"><use href="#i-arrow"/></svg>
+            </a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><strong>3</strong><span>云盘板块</span></div>
+            <div class="stat"><strong>4</strong><span>核心传输方式</span></div>
+            <div class="stat"><strong>4</strong><span>平台覆盖</span></div>
+            <div class="stat"><strong>本地</strong><span>凭证优先存储</span></div>
+          </div>
+        </div>
+
+        <div class="hero-visual reveal" data-delay="120">
+          <div class="app-window">
+            <div class="app-titlebar">
+              <div class="window-dots"><i></i><i></i><i></i></div>
+              <div class="app-title">秒传Pro <span>v2.0.1</span></div>
+              <div class="app-status"><span class="live-dot"></span>本地引擎运行中</div>
+            </div>
+            <div class="app-body">
+              <aside class="app-side">
+                <div class="app-brand">
+                  <img src="assets/icon.png" alt="">
+                  <div><b>秒传Pro</b><em>本地工作台</em></div>
+                </div>
+                <div class="app-nav">
+                  <div class="app-nav-item active"><svg class="icon"><use href="#i-chart"/></svg>概览</div>
+                  <div class="app-nav-item"><svg class="icon"><use href="#i-list"/></svg>任务与队列</div>
+                  <div class="app-nav-item"><svg class="icon"><use href="#i-upload"/></svg>秒传导入</div>
+                  <div class="app-nav-item"><svg class="icon"><use href="#i-export"/></svg>秒传导出</div>
+                  <div class="app-nav-item"><svg class="icon"><use href="#i-link"/></svg>链接转存</div>
+                  <div class="app-nav-item"><svg class="icon"><use href="#i-cloud-down"/></svg>离线下载</div>
+                </div>
+                <div class="app-side-foot">
+                  <span class="live-dot"></span>正在监听本地任务
+                </div>
+              </aside>
+              <div class="app-main">
+                <div class="app-top">
+                  <div>
+                    <div class="app-page-title">概览</div>
+                    <div class="app-page-sub">实时进度与运行控制</div>
+                  </div>
+                  <div class="panel-pills">
+                    <span class="pill active">123 云盘</span>
+                    <span class="pill">115 云盘</span>
+                    <span class="pill">光鸭云盘</span>
+                  </div>
+                </div>
+                <div class="app-card task-card">
+                  <div class="task-head">
+                    <div>
+                      <span class="mini-tag">秒传导入</span>
+                      <h4>4K 纪录片合集 · 清单传输</h4>
+                    </div>
+                    <span class="state-badge"><span class="pulse"></span>运行中</span>
+                  </div>
+                  <div class="task-meta"><span>已处理 36,210 / 50,000 条</span><span class="accent-text">72%</span></div>
+                  <div class="app-progress"><i style="width:72%"></i></div>
+                  <div class="task-numbers">
+                    <div><b>12.8 MB/s</b><span>当前速度</span></div>
+                    <div><b>1.2 GB</b><span>本次传输</span></div>
+                    <div><b>03:42</b><span>预计剩余</span></div>
+                  </div>
+                </div>
+                <div class="app-grid">
+                  <div class="app-card small-card">
+                    <div class="small-head"><span>今日配额</span><svg class="icon"><use href="#i-chart"/></svg></div>
+                    <div class="quota-number">18,420 <small>/ 50,000 条</small></div>
+                    <div class="app-progress slim"><i style="width:37%;background:linear-gradient(90deg,#34d399,#22d3ee)"></i></div>
+                    <div class="small-foot">按天计算 · 次日 0 点重置</div>
+                  </div>
+                  <div class="app-card small-card">
+                    <div class="small-head"><span>队列任务</span><span class="queue-count">3</span></div>
+                    <div class="queue-row"><i class="q-dot run"></i><span>光鸭 · 清单导出</span><em>运行中</em></div>
+                    <div class="queue-row"><i class="q-dot wait"></i><span>115 · 链接转存</span><em>排队中</em></div>
+                    <div class="queue-row"><i class="q-dot done"></i><span>123 · 离线下载</span><em>已完成</em></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="float-chip chip-local">
+            <svg class="icon"><use href="#i-shield"/></svg>
+            <div><b>本地优先</b><span>凭证仅保存在本机</span></div>
+          </div>
+          <div class="float-chip chip-fast">
+            <svg class="icon"><use href="#i-zap"/></svg>
+            <div><b>秒传复用</b><span>云端已有内容快速落盘</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 支持的云盘 -->
+    <section class="trust-strip">
+      <div class="container trust-inner">
+        <span class="trust-label">统一支持三块云盘</span>
+        <div class="trust-panels">
+          <div class="trust-panel accent-blue"><span class="tp-dot"></span>123 云盘</div>
+          <div class="trust-panel accent-sky"><span class="tp-dot"></span>115 云盘</div>
+          <div class="trust-panel accent-orange"><span class="tp-dot"></span>光鸭云盘</div>
+        </div>
+        <span class="trust-sep"></span>
+        <span class="trust-note">共享同一套 Rust 内核 · 数据与任务各自独立</span>
+      </div>
+    </section>
+
+    <!-- 功能特性 -->
+    <section class="section" id="features">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">FEATURES</span>
+          <h2>把云盘传输的每个环节，<br>做得更顺手</h2>
+          <p>从导入、导出到转存与离线下载，常用操作都在一个界面内完成；任务进度、配额与日志清晰可见。</p>
+        </div>
+
+        <div class="bento-grid">
+          <article class="feature-card span-7 reveal">
+            <div class="feature-icon accent-blue"><svg class="icon"><use href="#i-zap"/></svg></div>
+            <h3>秒传导入与秒传导出</h3>
+            <p>读取 JSON 清单快速复用云端已有文件，也能把网盘目录反向导出为清单。支持分页、并发与失败重试，清单文件头自动写入软件名、版本、生成时间与适用云盘。</p>
+            <div class="mini-flow" aria-hidden="true">
+              <div class="flow-node"><svg class="icon"><use href="#i-folder"/></svg><span>JSON 清单</span></div>
+              <div class="flow-arrow"><svg class="icon"><use href="#i-arrow"/></svg></div>
+              <div class="flow-node primary"><svg class="icon"><use href="#i-zap"/></svg><span>秒传引擎</span></div>
+              <div class="flow-arrow"><svg class="icon"><use href="#i-arrow"/></svg></div>
+              <div class="flow-node"><svg class="icon"><use href="#i-cloud-down"/></svg><span>云端目录</span></div>
+            </div>
+          </article>
+
+          <article class="feature-card span-5 reveal" data-delay="80">
+            <div class="feature-icon accent-violet"><svg class="icon"><use href="#i-link"/></svg></div>
+            <h3>链接转存</h3>
+            <p>从分享链接或聊天文本中识别有效地址与提取码，批量勾选内容，递归保留目录结构，自动跳过同名文件。</p>
+            <ul class="feature-list">
+              <li><svg class="icon"><use href="#i-check"/></svg>批量链接与提取码识别</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>多目录递归与结构保留</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>失败条目单独重试</li>
+            </ul>
+          </article>
+
+          <article class="feature-card span-4 reveal">
+            <div class="feature-icon accent-orange"><svg class="icon"><use href="#i-cloud-down"/></svg></div>
+            <h3>离线下载</h3>
+            <p>支持直链、磁力与 ed2k 链接提交到云端离线下载，实时查看进度、速度与落点，自动重试失败任务。</p>
+          </article>
+
+          <article class="feature-card span-4 reveal" data-delay="80">
+            <div class="feature-icon accent-green"><svg class="icon"><use href="#i-chart"/></svg></div>
+            <h3>配额与限额</h3>
+            <p>各板块配额独立展示与设置，进度条直观看用量；115 与光鸭登录后可读取官方实时剩余配额，123 导入日限额按自然日自动重置。</p>
+          </article>
+
+          <article class="feature-card span-4 reveal" data-delay="160">
+            <div class="feature-icon accent-sky"><svg class="icon"><use href="#i-list"/></svg></div>
+            <h3>任务队列</h3>
+            <p>统一队列按顺序执行任务，支持暂停、继续、停止与失败重试；任务切换按「队列中 / 历史任务」分组折叠，界面不跳来跳去。</p>
+          </article>
+
+          <article class="feature-card span-6 reveal">
+            <div class="feature-icon accent-blue"><svg class="icon"><use href="#i-bot"/></svg></div>
+            <h3>Telegram 机器人</h3>
+            <p>在 Telegram 私聊中查看状态、切换云盘板块与启停任务；可识别三块盘的分享链接并自动转存到预设目录，支持配对码绑定与事件推送。</p>
+            <div class="tag-row">
+              <span class="tag">/status</span><span class="tag">/panel</span><span class="tag">/queue</span><span class="tag">/dirs</span><span class="tag">自动建任务</span>
+            </div>
+          </article>
+
+          <article class="feature-card span-6 reveal" data-delay="80">
+            <div class="feature-icon accent-violet"><svg class="icon"><use href="#i-terminal"/></svg></div>
+            <h3>日志中心与邀请码授权</h3>
+            <p>运行日志按板块分流，支持清屏、筛选与跟随滚动，增量读取不重复刷屏；登录与授权集中管理三盘凭证、资格与多枚邀请码。</p>
+            <div class="tag-row">
+              <span class="tag">清屏保留游标</span><span class="tag">去重与板块标签</span><span class="tag">一码一板块</span><span class="tag">本地凭证</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 三云盘 -->
+    <section class="section section-alt" id="panels">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">ONE WORKSPACE · THREE CLOUDS</span>
+          <h2>三块云盘，一套操作习惯</h2>
+          <p>顶部一键切换 123 云盘、115 云盘与光鸭云盘，配色与导航随板块变化；登录、任务、队列、日志与设置参数互不串用。</p>
+        </div>
+
+        <div class="panel-tabs reveal" role="tablist" aria-label="云盘板块">
+          <button class="panel-tab active" type="button" role="tab" aria-selected="true" data-panel="p123" style="--tab-accent:#4f9cff">123 云盘</button>
+          <button class="panel-tab" type="button" role="tab" aria-selected="false" data-panel="p115" style="--tab-accent:#38bdf8">115 云盘</button>
+          <button class="panel-tab" type="button" role="tab" aria-selected="false" data-panel="pguangya" style="--tab-accent:#ff9a4d">光鸭云盘</button>
+        </div>
+
+        <div class="panel-stage reveal">
+          <div class="panel-pane active" id="p123" role="tabpanel">
+            <div class="panel-info">
+              <div class="panel-kicker"><span class="tp-dot"></span>123 云盘</div>
+              <h3>经典全能板块</h3>
+              <p>围绕 123 云盘打造完整的秒传与转存体验，适合日常批量导入清单、整理目录与离线下载。</p>
+              <ul class="check-list">
+                <li><svg class="icon"><use href="#i-check"/></svg>秒传导入：读取 JSON 清单，快速复用已有文件</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>秒传导出：目录 / 文件生成清单，分页并发导出</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>链接转存与离线下载</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>扫码登录 / 账号凭证，多枚邀请码管理</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>每日导入限额按北京时间自然日重置</li>
+              </ul>
+            </div>
+            <div class="panel-visual" style="--panel-accent:#4f9cff">
+              <div class="pv-top"><span class="pv-badge">123 云盘</span><span class="pv-status"><span class="live-dot"></span>已连接</span></div>
+              <div class="pv-card">
+                <div class="pv-row"><span>正在执行</span><b>秒传导入 · 4K 纪录片合集</b></div>
+                <div class="app-progress"><i style="width:72%"></i></div>
+                <div class="pv-stats"><span>36,210 / 50,000 条</span><span>72%</span></div>
+              </div>
+              <div class="pv-mini-grid">
+                <div class="pv-mini"><span>今日配额</span><b>18,420 / 50,000</b></div>
+                <div class="pv-mini"><span>队列任务</span><b>3 项</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-pane" id="p115" role="tabpanel" hidden>
+            <div class="panel-info">
+              <div class="panel-kicker"><span class="tp-dot"></span>115 云盘</div>
+              <h3>转存、离线与 P2P 传输</h3>
+              <p>面向 115 大容量账号的下载与分享场景，支持多种登录方式、批量离线下载与点对点秒传。</p>
+              <ul class="check-list">
+                <li><svg class="icon"><use href="#i-check"/></svg>扫码登录（可选登录客户端）/ Cookie 导入</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>批量链接转存与离线下载</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>P2P 秒传发送 / 接收，保留原目录结构</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>云端目录浏览与独立离线配额</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>登录后可读取官方实时配额</li>
+              </ul>
+            </div>
+            <div class="panel-visual" style="--panel-accent:#38bdf8">
+              <div class="pv-top"><span class="pv-badge">115 云盘</span><span class="pv-status"><span class="live-dot"></span>已连接</span></div>
+              <div class="pv-card">
+                <div class="pv-row"><span>正在执行</span><b>链接转存 · 电影合集</b></div>
+                <div class="app-progress"><i style="width:58%;background:linear-gradient(90deg,#38bdf8,#6366f1)"></i></div>
+                <div class="pv-stats"><span>已转存 128 / 220 条</span><span>58%</span></div>
+              </div>
+              <div class="pv-mini-grid">
+                <div class="pv-mini"><span>离线配额</span><b>1,500 条 / 月</b></div>
+                <div class="pv-mini"><span>P2P 会话</span><b>已加密配对</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-pane" id="pguangya" role="tabpanel" hidden>
+            <div class="panel-info">
+              <div class="panel-kicker"><span class="tp-dot"></span>光鸭云盘</div>
+              <h3>导入导出与智能整理</h3>
+              <p>支持短信与扫码登录，围绕秒传清单、批量转存与离线云添加提供完整工作流。</p>
+              <ul class="check-list">
+                <li><svg class="icon"><use href="#i-check"/></svg>短信验证码登录 / 扫码登录 / 令牌导入</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>秒传导入与秒传导出，清单头带适用云盘标记</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>批量分享链接转存，自动识别提取码</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>离线下载与每日云添加配额管理</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>登录后可读取今日实时剩余次数</li>
+              </ul>
+            </div>
+            <div class="panel-visual" style="--panel-accent:#ff9a4d">
+              <div class="pv-top"><span class="pv-badge">光鸭云盘</span><span class="pv-status"><span class="live-dot"></span>已连接</span></div>
+              <div class="pv-card">
+                <div class="pv-row"><span>正在执行</span><b>秒传导出 · 媒体资料库</b></div>
+                <div class="app-progress"><i style="width:86%;background:linear-gradient(90deg,#ffb15c,#ff7a45)"></i></div>
+                <div class="pv-stats"><span>已导出 2,150 / 2,500 项</span><span>86%</span></div>
+              </div>
+              <div class="pv-mini-grid">
+                <div class="pv-mini"><span>今日云添加剩余</span><b>1,000 次</b></div>
+                <div class="pv-mini"><span>离线配额</span><b>1,000 条 / 日</b></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 工作流程 -->
+    <section class="section" id="workflow">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">WORKFLOW</span>
+          <h2>四步开始，把传输交给队列</h2>
+          <p>选板块、登账号、建任务、看进度——无需记命令，也无需在多个工具之间来回切换。</p>
+        </div>
+        <div class="steps reveal">
+          <div class="step">
+            <div class="step-num">01</div>
+            <div class="step-icon"><svg class="icon"><use href="#i-shield"/></svg></div>
+            <h3>登录与授权</h3>
+            <p>在「登录与授权」集中登录 123 / 115 / 光鸭账号，或验证本机邀请码，凭证只保存在你的设备上。</p>
+          </div>
+          <div class="step">
+            <div class="step-num">02</div>
+            <div class="step-icon"><svg class="icon"><use href="#i-folder"/></svg></div>
+            <h3>选择任务与目录</h3>
+            <p>在「任务与队列」新建导入、导出、转存或离线任务，内置目录选择器帮你定位云端与本机路径。</p>
+          </div>
+          <div class="step">
+            <div class="step-num">03</div>
+            <div class="step-icon"><svg class="icon"><use href="#i-play"/></svg></div>
+            <h3>交给队列执行</h3>
+            <p>按顺序执行或手动启停，支持断点续跑、失败条目重试与配额暂停后自动恢复。</p>
+          </div>
+          <div class="step">
+            <div class="step-num">04</div>
+            <div class="step-icon"><svg class="icon"><use href="#i-terminal"/></svg></div>
+            <h3>查看进度与日志</h3>
+            <p>实时查看进度、速度、配额用量与分板块日志，任务完成后可直接核对清单与云端结果。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下载 -->
+    <section class="section section-alt" id="download">
+      <div class="container">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">DOWNLOAD</span>
+          <h2>选择你的平台，立即开始</h2>
+          <p>当前版本 <b>v2.0.1</b>。所有发行包统一发布在 GitHub Release；Windows 版为自包含 ZIP，解压即可运行。</p>
+        </div>
+
+        <div class="release-banner reveal">
+          <div class="release-left">
+            <div class="release-badge"><svg class="icon"><use href="#i-spark"/></svg>最新版本</div>
+            <h3>秒传Pro v2.0.1</h3>
+            <p>Windows · Android · macOS · Docker 多平台同步发行</p>
+          </div>
+          <div class="release-actions">
+            <a class="btn btn-primary" href="https://github.com/nuts64/Fastlinkpro/releases/tag/v2.0.1" target="_blank" rel="noopener">
+              <svg class="icon"><use href="#i-globe"/></svg>
+              查看 GitHub Release
+            </a>
+            <a class="btn btn-ghost" href="https://github.com/nuts64/Fastlinkpro" target="_blank" rel="noopener">项目仓库</a>
+          </div>
+        </div>
+
+        <div class="download-grid">
+          <article class="download-card reveal">
+            <div class="download-head">
+              <div class="download-icon accent-blue"><svg class="icon"><use href="#i-monitor"/></svg></div>
+              <div><h3>Windows</h3><span class="download-meta">v2.0.1 · 64 位 · ZIP 自包含</span></div>
+            </div>
+            <p>解压后双击 <code>FastlinkPro.exe</code> 即可使用，内置 WebView2Loader 与使用说明。</p>
+            <div class="download-foot">
+              <span class="file-size">约 4.6 MB</span>
+              <a class="btn btn-primary btn-sm" href="https://github.com/nuts64/Fastlinkpro/releases/download/v2.0.1/FastlinkPro-windows-v2.0.1.zip" target="_blank" rel="noopener">下载 Windows 版</a>
+            </div>
+          </article>
+
+          <article class="download-card reveal" data-delay="60">
+            <div class="download-head">
+              <div class="download-icon accent-green"><svg class="icon"><use href="#i-phone"/></svg></div>
+              <div><h3>Android</h3><span class="download-meta">v2.0.1 · arm64-v8a · 原生 Compose</span></div>
+            </div>
+            <p>原生 Compose 界面，直接通过 JNI 调用 Rust 核心，无需 WebView 或本地端口；优化安装包体积。</p>
+            <div class="download-foot">
+              <span class="file-size">约 7.0 MB</span>
+              <a class="btn btn-primary btn-sm" href="https://github.com/nuts64/Fastlinkpro/releases/download/v2.0.1/FastlinkPro-android-v2.0.1.apk" target="_blank" rel="noopener">下载 Android APK</a>
+            </div>
+          </article>
+
+          <article class="download-card reveal" data-delay="120">
+            <div class="download-head">
+              <div class="download-icon accent-violet"><svg class="icon"><use href="#i-laptop"/></svg></div>
+              <div><h3>macOS</h3><span class="download-meta">v2.0.1 · Apple Silicon / Intel</span></div>
+            </div>
+            <p>原生应用包，按芯片架构选择对应版本；适用于 M 系列与 Intel 处理器。</p>
+            <div class="download-actions-col">
+              <a class="btn btn-primary btn-sm" href="https://github.com/nuts64/Fastlinkpro/releases/download/v2.0.1/Fastlinkpro-mac-arm64-v2.0.1.zip" target="_blank" rel="noopener">Apple Silicon（约 4.2 MB）</a>
+              <a class="btn btn-outline btn-sm" href="https://github.com/nuts64/Fastlinkpro/releases/download/v2.0.1/Fastlinkpro-mac-x64-v2.0.1.zip" target="_blank" rel="noopener">Intel 芯片（约 4.4 MB）</a>
+            </div>
+          </article>
+
+          <article class="download-card reveal" data-delay="180">
+            <div class="download-head">
+              <div class="download-icon accent-orange"><svg class="icon"><use href="#i-box"/></svg></div>
+              <div><h3>Docker</h3><span class="download-meta">v2.0.1 · linux/amd64 + arm64</span></div>
+            </div>
+            <p>Rust 内核无头服务镜像，适合 NAS、服务器与离线部署；支持多架构离线镜像包导入。</p>
+            <div class="download-actions-col">
+              <a class="btn btn-primary btn-sm" href="https://github.com/nuts64/Fastlinkpro/releases/download/v2.0.1/Fastlinkpro-docker-2.0.1.tar" target="_blank" rel="noopener">下载离线镜像包（约 68.7 MB）</a>
+              <a class="btn btn-outline btn-sm" href="https://hub.docker.com/r/nuts64/fastlinkpro" target="_blank" rel="noopener">在 Docker Hub 查看</a>
+            </div>
+          </article>
+        </div>
+        <p class="download-note reveal">下载即表示你已了解：真实写入、转存、离线下载等操作不可撤销；请仅操作本人拥有合法权限的账号与文件，并遵守云盘服务条款与当地法律法规。</p>
+      </div>
+    </section>
+
+    <!-- 安全与本地优先 -->
+    <section class="section" id="security">
+      <div class="container security-grid">
+        <div class="security-copy reveal">
+          <span class="section-eyebrow">LOCAL-FIRST &amp; SECURITY</span>
+          <h2>凭证留在本地，<br>数据由你掌控</h2>
+          <p>秒传Pro 的核心运行在你的设备上：桌面端通过本地内核通信，Android 端直接 JNI 调用，Docker 端以无头服务独立部署。凭证与任务台账保存在本机或你自己的容器卷中。</p>
+          <div class="security-points">
+            <div class="security-point"><svg class="icon"><use href="#i-shield"/></svg><div><b>本地优先</b><span>不经过第三方中转服务器，任务直连云盘官方接口。</span></div></div>
+            <div class="security-point"><svg class="icon"><use href="#i-lock"/></svg><div><b>凭证仅存本机</b><span>登录凭证保存在设备本地或你的 Docker 卷中，可随时退出登录清除。</span></div></div>
+            <div class="security-point"><svg class="icon"><use href="#i-terminal"/></svg><div><b>共享 Rust 内核</b><span>Windows、Android、macOS 与 Docker 使用同一套 fastlink-core。</span></div></div>
+            <div class="security-point"><svg class="icon"><use href="#i-list"/></svg><div><b>日志按板块隔离</b><span>123 / 115 / 光鸭运行日志分开记录，排查问题更清晰。</span></div></div>
+          </div>
+        </div>
+        <div class="security-visual reveal" data-delay="100">
+          <div class="security-card">
+            <div class="sec-card-head">
+              <img src="assets/logo.png" alt="" width="44" height="44">
+              <div><b>本地引擎状态</b><span>秒传Pro Desktop</span></div>
+              <span class="sec-badge"><span class="live-dot"></span>安全运行</span>
+            </div>
+            <div class="sec-list">
+              <div class="sec-row"><span>数据存储位置</span><b>本机工作区 / 容器卷</b></div>
+              <div class="sec-row"><span>凭证存储</span><b>仅本地文件</b></div>
+              <div class="sec-row"><span>Android 通信方式</span><b>JNI 直连 · 无本地端口</b></div>
+              <div class="sec-row"><span>跨平台核心</span><b>Rust fastlink-core 2.0.1</b></div>
+              <div class="sec-row"><span>自动更新</span><b>手动下载新版覆盖安装</b></div>
+            </div>
+            <div class="sec-footer"><svg class="icon"><use href="#i-check"/></svg>你的账号，你的数据，你的工作区。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="section section-alt" id="faq">
+      <div class="container faq-wrap">
+        <div class="section-head reveal">
+          <span class="section-eyebrow">FAQ</span>
+          <h2>常见问题</h2>
+          <p>如果这里没有你想了解的内容，可以到 GitHub Release 页面查看版本说明。</p>
+        </div>
+        <div class="faq-list reveal">
+          <details class="faq-item" open>
+            <summary>秒传Pro 支持哪些云盘？<span class="faq-plus"></span></summary>
+            <div class="faq-answer"><p>支持 <b>123 云盘、115 云盘与光鸭云盘</b>三个板块。顶部一键切换，三个板块的登录、任务、队列、日志和设置参数彼此独立。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>支持哪些设备和系统？<span class="faq-plus"></span></summary>
+            <div class="faq-answer"><p>Windows（自包含 ZIP）、Android（arm64-v8a 原生 Compose）、macOS（Apple Silicon 与 Intel 双架构）以及 Docker（linux/amd64 与 linux/arm64 多架构镜像）。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>我的账号凭证会被上传到服务器吗？<span class="faq-plus"></span></summary>
+            <div class="faq-answer"><p>不会。秒传Pro 是本地优先的工作台，登录凭证只保存在你的本机工作区或自建 Docker 卷中，不会经过第三方中转服务器。你可以在「登录与授权」或凭证页随时退出登录并清除凭证。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>三个板块的配额是共用的吗？<span class="faq-plus"></span></summary>
+            <div class="faq-answer"><p>不是。每个板块有独立配额设置与用量统计：123 秒传导入日限额按北京时间自然日计算，次日 0 点自动重置；115 离线配额按月结算；光鸭离线配额按日结算。登录账号后，115 与光鸭可读取官方实时配额信息。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>使用秒传Pro 有什么资格要求？<span class="faq-plus"></span></summary>
+            <div class="faq-answer"><p>软件的登录授权与账号资格、邀请码机制相关：可在「登录与授权」中登录各云盘账号、查看账号资格并验证邀请码。具体以软件内登录与授权页的提示为准。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>如何升级到新版本？<span class="faq-plus"></span></summary>
+            <div class="faq-answer"><p>从 GitHub Release 下载对应平台的新版本安装包：Windows 版解压覆盖程序文件即可，Android 版可直接覆盖安装；你的工作区、凭证与任务数据保存在独立位置，不会因升级程序而丢失。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>Docker 版如何部署？<span class="faq-plus"></span></summary>
+            <div class="faq-answer"><p>可以直接拉取 Docker Hub 镜像 <code>nuts64/fastlinkpro</code>，或下载 Release 中的离线镜像包后执行 <code>docker load -i Fastlinkpro-docker-2.0.1.tar</code> 导入。再使用 <code>docker run</code> 或 compose 挂载数据卷启动，数据目录为 <code>/data</code>。</p></div>
+          </details>
+          <details class="faq-item">
+            <summary>操作云盘有什么风险提示？<span class="faq-plus"></span></summary>
+            <div class="faq-answer"><p>真实写入云端的内容（秒传、转存、离线下载等）通常不可撤销；请先使用小清单或少量条目核对，并遵守云盘服务条款与当地法律法规。请勿用于侵犯他人权益或未经授权的数据搬运。</p></div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <a class="brand" href="#top">
+          <img src="assets/icon.png" alt="" width="34" height="34">
+          <span class="brand-name">秒传Pro</span>
+        </a>
+        <p>本地优先的三云盘统一工作台。<br>秒传导入 · 秒传导出 · 链接转存 · 离线下载</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>产品</h4>
+          <a href="#features">功能特性</a>
+          <a href="#panels">三云盘支持</a>
+          <a href="#workflow">使用流程</a>
+          <a href="#security">安全与本地优先</a>
+        </div>
+        <div class="footer-col">
+          <h4>下载</h4>
+          <a href="#download">Windows / Android</a>
+          <a href="#download">macOS</a>
+          <a href="#download">Docker</a>
+          <a href="https://github.com/nuts64/Fastlinkpro/releases/tag/v2.0.1" target="_blank" rel="noopener">GitHub Release</a>
+        </div>
+        <div class="footer-col">
+          <h4>资源</h4>
+          <a href="https://github.com/nuts64/Fastlinkpro" target="_blank" rel="noopener">项目仓库</a>
+          <a href="https://hub.docker.com/r/nuts64/fastlinkpro" target="_blank" rel="noopener">Docker Hub</a>
+          <a href="https://github.com/nuts64/Fastlinkpro/releases" target="_blank" rel="noopener">历史版本</a>
+          <a href="https://github.com/nuts64/Fastlinkpro/blob/rust-dev/%E5%8D%87%E7%BA%A7%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">升级说明</a>
+        </div>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© 2026 秒传Pro · 本地优先的云盘传输工作台</span>
+      <span>请遵守云盘服务条款与当地法律法规，仅管理本人合法账号与文件。</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
