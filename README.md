@@ -26,11 +26,11 @@ website/
 
 ## 内容维护
 
-- 下载链接当前指向 GitHub Release `v2.0.1` 的资产：
-  - `FastlinkPro-windows-v2.0.1.zip`
-  - `FastlinkPro-android-v2.0.1.apk`
-  - `Fastlinkpro-mac-arm64-v2.0.1.zip`
-  - `Fastlinkpro-mac-x64-v2.0.1.zip`
-  - `Fastlinkpro-docker-2.0.1.tar`
+- 下载链接当前指向 GitHub Release `v2.0.2` 的资产：
+  - `FastlinkPro-windows-v2.0.2.zip`
+  - `FastlinkPro-android-v2.0.2.apk`
+  - `Fastlinkpro-mac-arm64-v2.0.2.zip`
+  - `Fastlinkpro-mac-x64-v2.0.2.zip`
+  - `Fastlinkpro-docker-2.0.2.tar`
 - 发布新版本时同步更新 `index.html` 中的版本号与下载链接即可。
 - 更新日志与版本说明见仓库根目录 `升级说明.md`，不要覆盖既有记录，只做补充与更正。
